@@ -35,7 +35,7 @@ export function HistoryScreen() {
       <Subtitle>Review past sessions, sets, and volume.</Subtitle>
 
       {loading ? (
-        <ActivityIndicator color={colors.purpleBright} />
+        <ActivityIndicator color={colors.accent} />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false}>
           {workouts.length === 0 ? (
@@ -94,5 +94,5 @@ export function HistoryScreen() {
 const styles = StyleSheet.create({
   name: { color: colors.text, fontWeight: '800', fontSize: 16 },
   meta: { color: colors.muted, fontSize: 12, marginTop: 3 },
-  notes: { color: colors.purpleBright, marginTop: 8, fontSize: 12 },
+  notes: { color: colors.accent, marginTop: 8, fontSize: 12 },
 })

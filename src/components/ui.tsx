@@ -39,7 +39,7 @@ export function PrimaryButton({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={[styles.primaryBtn, disabled && { opacity: 0.5 }]}
+      style={[styles.primaryBtn, disabled && { opacity: 0.45 }]}
     >
       <Text style={styles.primaryBtnText}>{label}</Text>
     </Pressable>
@@ -90,11 +90,10 @@ export function Field({
 }
 
 export function RankBadge({ rank, label }: { rank: string; label?: string }) {
+  const c = rankColor[rank] ?? colors.accent
   return (
-    <View style={[styles.badge, { borderColor: rankColor[rank] ?? colors.purple }]}>
-      <Text style={[styles.badgeText, { color: rankColor[rank] ?? colors.purple }]}>
-        {(label ?? rank).toUpperCase()}
-      </Text>
+    <View style={[styles.badge, { backgroundColor: `${c}22` }]}>
+      <Text style={[styles.badgeText, { color: c }]}>{(label ?? rank).toUpperCase()}</Text>
     </View>
   )
 }
@@ -126,7 +125,6 @@ type RankStats = {
   next: { rank: string; label: string; min: number } | null
 }
 
-/** Visual bar showing progress from current rank toward the next. */
 export function RankProgress({ stats }: { stats: RankStats }) {
   const pounds = stats.lifetimePounds ?? stats.lifetimeReps ?? 0
   const nextLabel = stats.next?.label ?? 'Max'
@@ -144,17 +142,15 @@ export function RankProgress({ stats }: { stats: RankStats }) {
         <View
           style={[
             styles.barFill,
-            {
-              width: shownPercent === 0 ? 0 : `${Math.max(shownPercent, 3)}%`,
-            },
+            { width: shownPercent === 0 ? 0 : `${Math.max(shownPercent, 3)}%` },
           ]}
         />
       </View>
       <Text style={styles.rankProgressMeta}>
         {pounds.toLocaleString()} lbs
         {stats.next
-          ? ` / ${goal.toLocaleString()} lbs · ${stats.remaining.toLocaleString()} lbs to ${stats.next.label}`
-          : ' · Champion maxed'}
+          ? ` / ${goal.toLocaleString()} · ${stats.remaining.toLocaleString()} to go`
+          : ' · Maxed'}
       </Text>
     </View>
   )
@@ -172,7 +168,7 @@ export function BarChart({
     <View style={styles.chartRow}>
       {data.map((d) => {
         const value = Number(d[valueKey] ?? 0)
-        const h = Math.max(4, Math.round((value / max) * 90))
+        const h = Math.max(3, Math.round((value / max) * 72))
         return (
           <View key={d.label + String(value)} style={styles.chartCol}>
             <View style={[styles.chartBar, { height: h }]} />
@@ -200,99 +196,99 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 8,
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: -0.3,
   },
   subtitle: {
     color: colors.muted,
-    marginTop: 4,
-    marginBottom: 14,
+    marginTop: 2,
+    marginBottom: 16,
     fontSize: 14,
+    fontWeight: '400',
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 12,
     padding: 14,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   primaryBtn: {
-    backgroundColor: colors.purple,
-    borderRadius: 999,
-    paddingVertical: 13,
+    backgroundColor: colors.accent,
+    borderRadius: 10,
+    paddingVertical: 14,
     alignItems: 'center',
   },
   primaryBtnText: {
-    color: colors.text,
-    fontWeight: '800',
+    color: '#fff',
+    fontWeight: '700',
     fontSize: 15,
+    letterSpacing: 0.2,
   },
   ghostBtn: {
-    borderRadius: 999,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.lineStrong,
     paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     alignItems: 'center',
+    backgroundColor: colors.card,
   },
   ghostBtnText: {
-    color: colors.purpleBright,
-    fontWeight: '700',
+    color: colors.text,
+    fontWeight: '600',
   },
   input: {
-    backgroundColor: colors.bgElevated,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 14,
+    borderRadius: 10,
     color: colors.text,
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginBottom: 10,
+    fontSize: 16,
   },
   badge: {
-    borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   badgeText: {
     fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   rarity: {
     fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontWeight: '700',
+    letterSpacing: 0.4,
   },
   barTrack: {
-    height: 10,
+    height: 6,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: colors.line,
     overflow: 'hidden',
     width: '100%',
   },
   barTrackTall: {
-    height: 14,
+    height: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: colors.line,
     overflow: 'hidden',
     width: '100%',
   },
   barFill: {
     height: '100%',
-    backgroundColor: colors.purpleBright,
+    backgroundColor: colors.accent,
     borderRadius: 999,
-    minHeight: 10,
   },
   rankProgress: {
-    marginTop: 4,
+    marginTop: 6,
   },
   rankProgressLabels: {
     flexDirection: 'row',
@@ -303,26 +299,24 @@ const styles = StyleSheet.create({
   rankProgressLabel: {
     color: colors.muted,
     fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    fontWeight: '600',
   },
   rankProgressPct: {
-    color: colors.purpleBright,
-    fontSize: 12,
-    fontWeight: '800',
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '600',
   },
   rankProgressMeta: {
     color: colors.muted,
     fontSize: 12,
-    marginTop: 8,
+    marginTop: 6,
   },
   chartRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    height: 120,
-    gap: 6,
+    height: 96,
+    gap: 4,
   },
   chartCol: {
     flex: 1,
@@ -330,15 +324,15 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   chartBar: {
-    width: '70%',
-    borderRadius: 8,
-    backgroundColor: colors.purple,
+    width: '55%',
+    borderRadius: 3,
+    backgroundColor: colors.accent,
     marginBottom: 6,
   },
   chartLabel: {
-    color: colors.muted,
+    color: colors.muted2,
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 })
 

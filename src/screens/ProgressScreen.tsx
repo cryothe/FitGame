@@ -40,7 +40,7 @@ export function ProgressScreen() {
   if (loading && !data) {
     return (
       <Screen style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.purpleBright} size="large" />
+        <ActivityIndicator color={colors.accent} size="large" />
       </Screen>
     )
   }

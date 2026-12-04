@@ -1,9 +1,23 @@
 import { useCallback, useState } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { api, type DashboardData } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import { BarChart, Card, PrimaryButton, Screen, Subtitle, Title, formatDuration } from '../components/ui'
+import {
+  BarChart,
+  Card,
+  PrimaryButton,
+  Screen,
+  formatDuration,
+} from '../components/ui'
 import { colors } from '../theme'
 
 export function DashboardScreen() {
@@ -17,8 +31,7 @@ export function DashboardScreen() {
     if (!token) return
     try {
       setError(null)
-      const d = await api.dashboard(token)
-      setData(d)
+      setData(await api.dashboard(token))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load')
     } finally {
@@ -33,7 +46,7 @@ export function DashboardScreen() {
     }, [load]),
   )
 
-  async function quickStart() {
+  async function quickStart(routineId?: number) {
     if (!token) return
     try {
       const active = await api.activeWorkout(token)
@@ -41,7 +54,8 @@ export function DashboardScreen() {
         nav.navigate('Workout')
         return
       }
-      await api.startWorkout(token, { name: 'Quick Workout' })
+      if (routineId) await api.startWorkout(token, { routineId })
+      else await api.startWorkout(token, { name: 'Workout' })
       nav.navigate('Workout')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start workout')
@@ -51,7 +65,7 @@ export function DashboardScreen() {
   if (loading && !data) {
     return (
       <Screen style={styles.center}>
-        <ActivityIndicator color={colors.purpleBright} size="large" />
+        <ActivityIndicator color={colors.accent} size="large" />
       </Screen>
     )
   }
@@ -60,96 +74,90 @@ export function DashboardScreen() {
     <Screen>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.purple} />}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} />
+        }
       >
         <View style={styles.top}>
           <View style={{ flex: 1 }}>
-            <Title>FitGame</Title>
-            <Subtitle>Welcome back, {data?.welcomeName ?? user?.displayName}</Subtitle>
+            <Text style={styles.hello}>Hey, {data?.welcomeName ?? user?.displayName}</Text>
+            <Text style={styles.brand}>FitGame</Text>
           </View>
-          <Pressable onPress={logout} style={styles.logout}>
-            <Text style={styles.logoutText}>Log out</Text>
+          <Pressable onPress={logout} hitSlop={8}>
+            <Text style={styles.logout}>Log out</Text>
           </Pressable>
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <View style={styles.statsRow}>
-          <Card style={styles.statCard}>
+          <View style={styles.stat}>
             <Text style={styles.statValue}>{data?.stats.totalWorkouts ?? 0}</Text>
             <Text style={styles.statLabel}>Workouts</Text>
-          </Card>
-          <Card style={styles.statCard}>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.stat}>
             <Text style={styles.statValue}>
               {Math.round(data?.stats.totalVolume ?? 0).toLocaleString()}
             </Text>
-            <Text style={styles.statLabel}>Lbs lifted</Text>
-          </Card>
-          <Card style={styles.statCard}>
+            <Text style={styles.statLabel}>Lbs</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.stat}>
             <Text style={styles.statValue}>{data?.stats.streak ?? 0}</Text>
             <Text style={styles.statLabel}>Streak</Text>
-          </Card>
+          </View>
         </View>
 
-        <PrimaryButton label="Start workout" onPress={quickStart} />
+        <PrimaryButton label="Start empty workout" onPress={() => quickStart()} />
 
         {(data?.stats.unopenedChests ?? 0) > 0 ? (
-          <Pressable onPress={() => nav.navigate('Collection')} style={styles.chestBanner}>
-            <Text style={styles.chestText}>
-              🎁 {data!.stats.unopenedChests} rank-up chest{data!.stats.unopenedChests > 1 ? 's' : ''} waiting
+          <Pressable onPress={() => nav.navigate('Collection')} style={styles.banner}>
+            <Text style={styles.bannerText}>
+              {data!.stats.unopenedChests} unopened chest
+              {data!.stats.unopenedChests > 1 ? 's' : ''} — tap to open
             </Text>
           </Pressable>
         ) : null}
 
-        <Card style={{ marginTop: 14 }}>
-          <Text style={styles.section}>Weekly activity</Text>
+        <Text style={styles.section}>This week</Text>
+        <Card>
           <BarChart data={data?.weeklyActivity ?? []} />
         </Card>
 
-        <Text style={styles.section}>Quick routines</Text>
+        <Text style={styles.section}>Routines</Text>
         {(data?.routines ?? []).map((r) => (
-          <Pressable
-            key={r.id}
-            style={styles.routineRow}
-            onPress={async () => {
-              if (!token) return
-              try {
-                const active = await api.activeWorkout(token)
-                if (active.workout) {
-                  nav.navigate('Workout')
-                  return
-                }
-                await api.startWorkout(token, { routineId: r.id })
-                nav.navigate('Workout')
-              } catch (e) {
-                setError(e instanceof Error ? e.message : 'Could not start')
-              }
-            }}
-          >
-            <Text style={styles.routineName}>{r.name}</Text>
-            <Text style={styles.routineCta}>Start →</Text>
+          <Pressable key={r.id} style={styles.row} onPress={() => quickStart(r.id)}>
+            <View style={styles.routineIcon}>
+              <Text style={styles.routineIconText}>{(r.name[0] ?? 'R').toUpperCase()}</Text>
+            </View>
+            <Text style={styles.rowTitle}>{r.name}</Text>
+            <Text style={styles.rowAction}>Start</Text>
           </Pressable>
         ))}
 
-        <Text style={[styles.section, { marginTop: 8 }]}>Recent workouts</Text>
+        <Text style={styles.section}>Recent</Text>
         {(data?.recentWorkouts ?? []).length === 0 ? (
-          <Card>
-            <Text style={{ color: colors.muted }}>No workouts yet. Hit Start workout.</Text>
-          </Card>
+          <Text style={styles.empty}>No workouts yet</Text>
         ) : (
           data!.recentWorkouts.map((w) => (
-            <Pressable key={w.id} onPress={() => nav.navigate('History')} style={styles.historyRow}>
-              <View>
-                <Text style={styles.routineName}>{w.name}</Text>
-                <Text style={styles.meta}>
+            <Pressable key={w.id} style={styles.row} onPress={() => nav.navigate('History')}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>{w.name}</Text>
+                <Text style={styles.rowMeta}>
                   {formatDuration(w.durationSec)} · {Math.round(w.totalVolume).toLocaleString()} lbs
                 </Text>
               </View>
-              <Text style={styles.meta}>{new Date(w.finishedAt).toLocaleDateString()}</Text>
+              <Text style={styles.rowMeta}>
+                {new Date(w.finishedAt).toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </Text>
             </Pressable>
           ))
         )}
-        <View style={{ height: 24 }} />
+        <View style={{ height: 28 }} />
       </ScrollView>
     </Screen>
   )
@@ -157,59 +165,63 @@ export function DashboardScreen() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  logout: {
-    marginTop: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+  top: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 18,
+    marginTop: 4,
   },
-  logoutText: { color: colors.muted, fontWeight: '700', fontSize: 12 },
+  hello: { color: colors.muted, fontSize: 14 },
+  brand: { color: colors.text, fontSize: 28, fontWeight: '700', marginTop: 2 },
+  logout: { color: colors.muted, fontSize: 13, marginTop: 8 },
   error: { color: colors.danger, marginBottom: 8 },
-  statsRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  statCard: { flex: 1, marginBottom: 0, alignItems: 'center' },
-  statValue: { color: colors.purpleBright, fontSize: 22, fontWeight: '800' },
-  statLabel: { color: colors.muted, fontSize: 11, marginTop: 2, fontWeight: '600' },
-  section: {
-    color: colors.text,
-    fontWeight: '800',
-    fontSize: 16,
-    marginBottom: 8,
-    marginTop: 6,
+  statsRow: {
+    flexDirection: 'row',
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    paddingVertical: 14,
+    marginBottom: 14,
   },
-  chestBanner: {
+  stat: { flex: 1, alignItems: 'center' },
+  statDivider: { width: 1, backgroundColor: colors.line },
+  statValue: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  statLabel: { color: colors.muted, fontSize: 11, marginTop: 2 },
+  banner: {
     marginTop: 12,
-    backgroundColor: '#2A1748',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.purple,
+    backgroundColor: colors.accentSoft,
+    borderRadius: 10,
     padding: 12,
   },
-  chestText: { color: colors.purpleBright, fontWeight: '700' },
-  routineRow: {
+  bannerText: { color: colors.accent, fontWeight: '600', fontSize: 13 },
+  section: {
+    color: colors.muted,
+    fontWeight: '600',
+    fontSize: 13,
+    marginTop: 20,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: 12,
     padding: 14,
     marginBottom: 8,
+    gap: 12,
   },
-  routineName: { color: colors.text, fontWeight: '700' },
-  routineCta: { color: colors.purpleBright, fontWeight: '700' },
-  historyRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: 14,
-    marginBottom: 8,
+  routineIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  meta: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  routineIconText: { color: colors.accent, fontWeight: '700' },
+  rowTitle: { color: colors.text, fontWeight: '600', fontSize: 15, flex: 1 },
+  rowAction: { color: colors.accent, fontWeight: '700', fontSize: 13 },
+  rowMeta: { color: colors.muted, fontSize: 12 },
+  empty: { color: colors.muted, paddingVertical: 8 },
 })

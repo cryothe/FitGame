@@ -258,7 +258,7 @@ export function ActiveWorkoutScreen() {
   if (loading) {
     return (
       <Screen style={styles.center}>
-        <ActivityIndicator color={colors.purpleBright} size="large" />
+        <ActivityIndicator color={colors.accent} size="large" />
       </Screen>
     )
   }
@@ -266,9 +266,13 @@ export function ActiveWorkoutScreen() {
   if (!workout) {
     return (
       <Screen>
-        <Title>Workout</Title>
-        <Subtitle>Start empty or from a routine on Home.</Subtitle>
-        {rewardMsg ? <Card><Text style={{ color: colors.purpleBright }}>{rewardMsg}</Text></Card> : null}
+        <Title>Log workout</Title>
+        <Subtitle>Start empty or pick a routine on Home.</Subtitle>
+        {rewardMsg ? (
+          <Card>
+            <Text style={{ color: colors.text, fontWeight: '600' }}>{rewardMsg}</Text>
+          </Card>
+        ) : null}
         <PrimaryButton
           label="Start empty workout"
           onPress={async () => {
@@ -460,52 +464,54 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   restChip: {
-    backgroundColor: colors.purpleDeep,
-    borderRadius: 999,
-    paddingHorizontal: 12,
+    backgroundColor: colors.accentSoft,
+    borderRadius: 8,
+    paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  restText: { color: colors.text, fontWeight: '800' },
-  exName: { color: colors.text, fontWeight: '800', fontSize: 16 },
-  exMeta: { color: colors.muted, marginBottom: 10, marginTop: 2, fontSize: 12 },
-  tableHead: { flexDirection: 'row', marginBottom: 6 },
-  tableRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-  cell: { color: colors.muted, fontSize: 11, fontWeight: '700' },
-  colSet: { width: 36 },
+  restText: { color: colors.accent, fontWeight: '700', fontSize: 13 },
+  exName: { color: colors.text, fontWeight: '700', fontSize: 17 },
+  exMeta: { color: colors.muted, marginBottom: 12, marginTop: 2, fontSize: 12 },
+  tableHead: { flexDirection: 'row', marginBottom: 8, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: colors.line },
+  tableRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  cell: { color: colors.muted2, fontSize: 11, fontWeight: '600' },
+  colSet: { width: 34 },
   colNum: { flex: 1, marginHorizontal: 4 },
-  colDone: { width: 52, textAlign: 'center' },
+  colDone: { width: 48, textAlign: 'center' },
   cellInput: {
-    backgroundColor: colors.bgElevated,
-    borderRadius: 10,
+    backgroundColor: colors.bg,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.line,
     color: colors.text,
-    paddingVertical: 8,
+    paddingVertical: 10,
     paddingHorizontal: 8,
     textAlign: 'center',
-    fontWeight: '700',
+    fontWeight: '600',
+    fontSize: 16,
   },
   doneBtn: {
-    width: 44,
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: colors.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  doneOn: { backgroundColor: colors.success, borderColor: colors.success },
-  rowActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  doneOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  rowActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   notes: {
-    marginTop: 10,
+    marginTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.line,
-    paddingTop: 8,
+    paddingTop: 10,
     color: colors.text,
+    fontSize: 14,
   },
   search: {
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.line,
     color: colors.text,
@@ -516,7 +522,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 12,
+    paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },

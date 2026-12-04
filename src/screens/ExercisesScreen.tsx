@@ -78,7 +78,7 @@ export function ExercisesScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={colors.purpleBright} style={{ marginTop: 20 }} />
+        <ActivityIndicator color={colors.accent} style={{ marginTop: 20 }} />
       ) : (
         <ScrollView
           style={styles.list}
@@ -156,8 +156,8 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0,
     paddingHorizontal: 14,
-    height: 36,
-    borderRadius: 999,
+    height: 34,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.line,
     marginRight: 8,
@@ -165,14 +165,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipOn: { backgroundColor: colors.purple, borderColor: colors.purple },
+  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: {
     color: colors.muted,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 13,
     includeFontPadding: false,
   },
-  chipTextOn: { color: colors.text },
+  chipTextOn: { color: '#fff' },
   list: { flex: 1 },
   listContent: { paddingBottom: 28 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 10 },
@@ -193,8 +193,8 @@ const styles = StyleSheet.create({
   },
   close: {
     marginTop: 18,
-    backgroundColor: colors.purple,
-    borderRadius: 999,
+    backgroundColor: colors.accent,
+    borderRadius: 10,
     alignItems: 'center',
     paddingVertical: 12,
   },

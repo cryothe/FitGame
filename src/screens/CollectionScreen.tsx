@@ -41,7 +41,9 @@ export function CollectionScreen() {
 
         {lastDrop ? (
           <Card style={{ borderColor: rarityColor[lastDrop.rarity] }}>
-            <Text style={styles.dropTitle}>You got {lastDrop.emoji} {lastDrop.name}!</Text>
+            <Text style={styles.dropTitle}>
+              Got {lastDrop.name} {lastDrop.emoji}
+            </Text>
             <RarityBadge rarity={lastDrop.rarity} />
             <Text style={styles.meta}>{lastDrop.description}</Text>
           </Card>
@@ -55,7 +57,7 @@ export function CollectionScreen() {
         ) : (
           unopened.map((c) => (
             <Card key={c.id}>
-              <Text style={styles.name}>🎁 Rank-up Chest</Text>
+              <Text style={styles.name}>Rank-up chest</Text>
               <Text style={styles.meta}>{c.reason}</Text>
               {c.exerciseName ? <Text style={styles.meta}>{c.exerciseName}</Text> : null}
               <View style={{ marginTop: 10 }}>
@@ -76,7 +78,7 @@ export function CollectionScreen() {
 
         <Text style={styles.section}>Item catalog</Text>
         {loading ? (
-          <ActivityIndicator color={colors.purpleBright} />
+          <ActivityIndicator color={colors.accent} />
         ) : (
           <View style={styles.grid}>
             {items.map((item) => (
@@ -112,7 +114,7 @@ const styles = StyleSheet.create({
   },
   name: { color: colors.text, fontWeight: '800', fontSize: 16 },
   meta: { color: colors.muted, fontSize: 12, marginTop: 4 },
-  dropTitle: { color: colors.purpleBright, fontWeight: '800', fontSize: 18, marginBottom: 6 },
+  dropTitle: { color: colors.text, fontWeight: '700', fontSize: 17, marginBottom: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   itemCard: {
     width: '47%',

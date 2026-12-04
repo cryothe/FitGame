@@ -38,19 +38,11 @@ export function CreateAccountScreen({ onGoLogin }: Props) {
       style={styles.wrap}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={styles.brand}>
-        Fit<Text style={styles.accent}>Game</Text>
-      </Text>
-      <Text style={styles.title}>Create account</Text>
-      <Text style={styles.sub}>Your gym log, ranks, and loot start here.</Text>
+      <Text style={styles.brand}>FitGame</Text>
+      <Text style={styles.sub}>Create your account to start logging.</Text>
 
       <Field value={displayName} onChangeText={setDisplayName} placeholder="Display name" />
-      <Field
-        value={email}
-        onChangeText={setEmail}
-        placeholder="Email"
-        keyboardType="email-address"
-      />
+      <Field value={email} onChangeText={setEmail} placeholder="Email" keyboardType="email-address" />
       <Field
         value={password}
         onChangeText={setPassword}
@@ -59,14 +51,14 @@ export function CreateAccountScreen({ onGoLogin }: Props) {
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {submitting ? (
-        <ActivityIndicator color={colors.purpleBright} />
+        <ActivityIndicator color={colors.accent} />
       ) : (
         <PrimaryButton label="Create account" onPress={onSubmit} />
       )}
 
       <Pressable onPress={onGoLogin} style={styles.switchWrap}>
         <Text style={styles.switchText}>
-          Already have an account? <Text style={styles.link}>Log in</Text>
+          Have an account? <Text style={styles.link}>Log in</Text>
         </Text>
       </Pressable>
     </KeyboardAvoidingView>
@@ -81,21 +73,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   brand: {
-    fontSize: 40,
-    fontWeight: '800',
+    fontSize: 32,
+    fontWeight: '700',
     color: colors.text,
-    letterSpacing: -1,
+    letterSpacing: -0.5,
   },
-  accent: { color: colors.purpleBright },
-  title: {
-    marginTop: 18,
-    fontSize: 28,
-    fontWeight: '800',
-    color: colors.text,
-  },
-  sub: { color: colors.muted, marginTop: 6, marginBottom: 22 },
-  error: { color: colors.danger, marginBottom: 10, fontWeight: '600' },
-  switchWrap: { marginTop: 22, alignItems: 'center' },
+  sub: { color: colors.muted, marginTop: 8, marginBottom: 28, fontSize: 15 },
+  error: { color: colors.danger, marginBottom: 10 },
+  switchWrap: { marginTop: 24, alignItems: 'center' },
   switchText: { color: colors.muted },
-  link: { color: colors.purpleBright, fontWeight: '700' },
+  link: { color: colors.accent, fontWeight: '600' },
 })

@@ -6,7 +6,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  View,
 } from 'react-native'
 import { useAuth } from '../auth/AuthContext'
 import { Field, PrimaryButton } from '../components/ui'
@@ -38,18 +37,10 @@ export function LoginScreen({ onGoCreate }: Props) {
       style={styles.wrap}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={styles.brand}>
-        Fit<Text style={styles.accent}>Game</Text>
-      </Text>
-      <Text style={styles.title}>Log in</Text>
-      <Text style={styles.sub}>Track workouts. Climb ranks. Open chests.</Text>
+      <Text style={styles.brand}>FitGame</Text>
+      <Text style={styles.sub}>Log workouts. Track strength. Rank up.</Text>
 
-      <Field
-        value={email}
-        onChangeText={setEmail}
-        placeholder="Email"
-        keyboardType="email-address"
-      />
+      <Field value={email} onChangeText={setEmail} placeholder="Email" keyboardType="email-address" />
       <Field
         value={password}
         onChangeText={setPassword}
@@ -58,14 +49,14 @@ export function LoginScreen({ onGoCreate }: Props) {
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {submitting ? (
-        <ActivityIndicator color={colors.purpleBright} />
+        <ActivityIndicator color={colors.accent} />
       ) : (
         <PrimaryButton label="Log in" onPress={onSubmit} />
       )}
 
       <Pressable onPress={onGoCreate} style={styles.switchWrap}>
         <Text style={styles.switchText}>
-          No account? <Text style={styles.link}>Create one</Text>
+          New here? <Text style={styles.link}>Create an account</Text>
         </Text>
       </Pressable>
     </KeyboardAvoidingView>
@@ -80,21 +71,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   brand: {
-    fontSize: 40,
-    fontWeight: '800',
+    fontSize: 32,
+    fontWeight: '700',
     color: colors.text,
-    letterSpacing: -1,
+    letterSpacing: -0.5,
   },
-  accent: { color: colors.purpleBright },
-  title: {
-    marginTop: 18,
-    fontSize: 28,
-    fontWeight: '800',
-    color: colors.text,
-  },
-  sub: { color: colors.muted, marginTop: 6, marginBottom: 22 },
-  error: { color: colors.danger, marginBottom: 10, fontWeight: '600' },
-  switchWrap: { marginTop: 22, alignItems: 'center' },
+  sub: { color: colors.muted, marginTop: 8, marginBottom: 28, fontSize: 15 },
+  error: { color: colors.danger, marginBottom: 10 },
+  switchWrap: { marginTop: 24, alignItems: 'center' },
   switchText: { color: colors.muted },
-  link: { color: colors.purpleBright, fontWeight: '700' },
+  link: { color: colors.accent, fontWeight: '600' },
 })

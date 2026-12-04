@@ -19,7 +19,7 @@ const navTheme = {
     card: colors.bgElevated,
     text: colors.text,
     border: colors.line,
-    primary: colors.purple,
+    primary: colors.accent,
   },
 }
 
@@ -30,7 +30,7 @@ function Root() {
   if (booting) {
     return (
       <SafeAreaView style={styles.boot}>
-        <ActivityIndicator color={colors.purpleBright} size="large" />
+        <ActivityIndicator color={colors.accent} size="large" />
       </SafeAreaView>
     )
   }
