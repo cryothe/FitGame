@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs'
 import type { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
-import { createUser, findUserByEmail, findUserById, publicUser } from './db'
+import { createUser, findUserByEmail, findUserById, publicUser, seedDefaultRoutines } from './db'
 
 const JWT_SECRET = process.env.JWT_SECRET ?? 'fitgame-dev-secret-change-me'
 const TOKEN_TTL = '30d'
@@ -56,6 +56,7 @@ export function login(req: Request, res: Response) {
     return
   }
 
+  seedDefaultRoutines(user.id)
   const token = signToken(user.id, user.email)
   res.json({ token, user: publicUser(user) })
 }

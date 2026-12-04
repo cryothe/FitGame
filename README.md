@@ -1,51 +1,39 @@
 # FitGame
 
-Exercise ranking app with accounts. **Run it in the browser** (easiest).
+Hevy-inspired workout tracker with ranks and loot chests.
 
 ## Stack
 
-| Layer | Tech |
-|-------|------|
-| App | React Native (Expo) — web + mobile |
-| Backend | Node.js (Express + SQLite) |
-| Native iOS | Swift — later |
+- **App:** React Native (Expo) — web + mobile
+- **API:** Node.js (Express) + SQLite
+- **Auth:** JWT accounts
+
+## Features
+
+- Dashboard (streak, volume, weekly chart, quick start)
+- Live workout tracker (sets / reps / weight / rest timer / notes)
+- Exercise library by muscle group + per-exercise ranks
+- Custom routines (Push / Pull / Leg starters included)
+- Progress (PRs, volume, body weight, ranks)
+- Workout history
+- Rank-up chests with RNG characterized loot
+
+### Ranks (per exercise, lifetime completed reps)
+
+Bronze 0 · Silver 250 · Gold 1,000 · Diamond 5,000 · Champion 15,000
+
+### Chest loot
+
+Common: Protein Shake, Dumbbell · Uncommon: Creatine · Rare: Lifting Straps · Epic: Lifting Belt · Legendary: Gym Plushie
 
 ## Run (web)
 
-Use **2 terminal tabs**. One command at a time.
-
-### Terminal 1 — API
-
 ```bash
-cd ~/FitGame/server
-npm install
-npm run dev
+# Terminal 1
+cd server && npm install && npm run dev
+
+# Terminal 2
+cd .. && npm install && npm start
 ```
 
-Leave it running. Check: `curl http://127.0.0.1:3001/health`
-
-### Terminal 2 — App in browser
-
-```bash
-cd ~/FitGame
-npm install
-npm start
-```
-
-Your browser should open the app (or go to the URL Expo prints, usually `http://localhost:8081`).
-
-Login / create account, then log reps and climb ranks.
-
-## Product
-
-- Create account / log in
-- Exercises: pushups, situps, leg raises, bicep curls, pullups
-- Ranks: Bronze → Silver → Gold → Diamond → Champion
-
-| Rank | Min lifetime reps |
-|------|-------------------|
-| Bronze | 0 |
-| Silver | 250 |
-| Gold | 1,000 |
-| Diamond | 5,000 |
-| Champion | 15,000 |
+Open **http://localhost:8081**

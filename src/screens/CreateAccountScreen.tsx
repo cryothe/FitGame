@@ -6,15 +6,12 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
-  View,
 } from 'react-native'
 import { useAuth } from '../auth/AuthContext'
+import { Field, PrimaryButton } from '../components/ui'
 import { colors } from '../theme'
 
-type Props = {
-  onGoLogin: () => void
-}
+type Props = { onGoLogin: () => void }
 
 export function CreateAccountScreen({ onGoLogin }: Props) {
   const { register } = useAuth()
@@ -45,63 +42,31 @@ export function CreateAccountScreen({ onGoLogin }: Props) {
         Fit<Text style={styles.accent}>Game</Text>
       </Text>
       <Text style={styles.title}>Create account</Text>
-      <Text style={styles.sub}>Start logging reps and climbing ranks.</Text>
+      <Text style={styles.sub}>Your gym log, ranks, and loot start here.</Text>
 
-      <View style={styles.form}>
-        <Text style={styles.label}>Display name</Text>
-        <TextInput
-          style={styles.input}
-          autoCorrect={false}
-          textContentType="name"
-          value={displayName}
-          onChangeText={setDisplayName}
-          placeholder="What should we call you?"
-          placeholderTextColor={colors.muted}
-        />
-
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={styles.input}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@email.com"
-          placeholderTextColor={colors.muted}
-        />
-
-        <Text style={styles.label}>Password</Text>
-        <TextInput
-          style={styles.input}
-          secureTextEntry
-          textContentType="newPassword"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="At least 6 characters"
-          placeholderTextColor={colors.muted}
-          onSubmitEditing={onSubmit}
-        />
-
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-
-        <Pressable
-          style={[styles.primaryBtn, submitting && styles.disabled]}
-          onPress={onSubmit}
-          disabled={submitting}
-        >
-          {submitting ? (
-            <ActivityIndicator color={colors.ink} />
-          ) : (
-            <Text style={styles.primaryText}>Create account</Text>
-          )}
-        </Pressable>
-      </View>
+      <Field value={displayName} onChangeText={setDisplayName} placeholder="Display name" />
+      <Field
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Email"
+        keyboardType="email-address"
+      />
+      <Field
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Password (6+ characters)"
+        secureTextEntry
+      />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {submitting ? (
+        <ActivityIndicator color={colors.purpleBright} />
+      ) : (
+        <PrimaryButton label="Create account" onPress={onSubmit} />
+      )}
 
       <Pressable onPress={onGoLogin} style={styles.switchWrap}>
         <Text style={styles.switchText}>
-          Already have an account? <Text style={styles.switchLink}>Log in</Text>
+          Already have an account? <Text style={styles.link}>Log in</Text>
         </Text>
       </Pressable>
     </KeyboardAvoidingView>
@@ -113,66 +78,24 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.bg,
   },
   brand: {
-    fontSize: 36,
+    fontSize: 40,
     fontWeight: '800',
-    color: colors.sand,
+    color: colors.text,
     letterSpacing: -1,
   },
-  accent: { color: colors.lime },
+  accent: { color: colors.purpleBright },
   title: {
     marginTop: 18,
     fontSize: 28,
     fontWeight: '800',
-    color: colors.sand,
-    letterSpacing: -0.6,
+    color: colors.text,
   },
-  sub: {
-    marginTop: 6,
-    marginBottom: 22,
-    color: colors.muted,
-    fontSize: 15,
-  },
-  form: { gap: 8 },
-  label: {
-    marginTop: 8,
-    color: colors.muted,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.sand,
-    backgroundColor: colors.panel,
-  },
-  error: {
-    marginTop: 8,
-    color: '#ff6b4a',
-    fontWeight: '600',
-  },
-  primaryBtn: {
-    marginTop: 16,
-    backgroundColor: colors.lime,
-    borderRadius: 999,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  disabled: { opacity: 0.7 },
-  primaryText: {
-    color: colors.ink,
-    fontWeight: '800',
-    fontSize: 16,
-  },
-  switchWrap: {
-    marginTop: 22,
-    alignItems: 'center',
-  },
+  sub: { color: colors.muted, marginTop: 6, marginBottom: 22 },
+  error: { color: colors.danger, marginBottom: 10, fontWeight: '600' },
+  switchWrap: { marginTop: 22, alignItems: 'center' },
   switchText: { color: colors.muted },
-  switchLink: { color: colors.lime, fontWeight: '700' },
+  link: { color: colors.purpleBright, fontWeight: '700' },
 })

@@ -1,0 +1,376 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
+import { useFocusEffect } from '@react-navigation/native'
+import { api, type Exercise, type Workout } from '../api'
+import { useAuth } from '../auth/AuthContext'
+import {
+  Card,
+  GhostButton,
+  PrimaryButton,
+  RankBadge,
+  Screen,
+  Subtitle,
+  Title,
+  formatDuration,
+} from '../components/ui'
+import { colors } from '../theme'
+
+export function ActiveWorkoutScreen() {
+  const { token } = useAuth()
+  const [workout, setWorkout] = useState<Workout | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [restLeft, setRestLeft] = useState(0)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [exercises, setExercises] = useState<Exercise[]>([])
+  const [search, setSearch] = useState('')
+  const [tick, setTick] = useState(0)
+  const [rewardMsg, setRewardMsg] = useState<string | null>(null)
+
+  const elapsed = useMemo(() => {
+    if (!workout) return 0
+    return Math.max(0, Math.floor((Date.now() - Date.parse(workout.startedAt)) / 1000))
+  }, [workout, tick])
+
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  useEffect(() => {
+    if (restLeft <= 0) return
+    const id = setInterval(() => setRestLeft((r) => Math.max(0, r - 1)), 1000)
+    return () => clearInterval(id)
+  }, [restLeft])
+
+  const load = useCallback(async () => {
+    if (!token) return
+    try {
+      const data = await api.activeWorkout(token)
+      setWorkout(data.workout)
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(true)
+      load()
+    }, [load]),
+  )
+
+  async function ensureStarted() {
+    if (!token) return
+    const active = await api.activeWorkout(token)
+    if (active.workout) {
+      setWorkout(active.workout)
+      return
+    }
+    const started = await api.startWorkout(token, { name: 'Workout' })
+    setWorkout(started.workout)
+  }
+
+  async function openPicker() {
+    if (!token) return
+    const data = await api.exercises(token, search)
+    setExercises(data.exercises)
+    setPickerOpen(true)
+  }
+
+  async function addExercise(ex: Exercise) {
+    if (!token || !workout) return
+    const updated = await api.addExercise(token, workout.id, {
+      exerciseId: ex.id,
+      sets: 3,
+      reps: 10,
+      weight: 0,
+    })
+    setWorkout(updated.workout)
+    setPickerOpen(false)
+  }
+
+  async function toggleSet(setId: number, completed: boolean) {
+    if (!token) return
+    const updated = await api.patchSet(token, setId, { completed: !completed })
+    setWorkout(updated.workout)
+    if (!completed) setRestLeft(90)
+  }
+
+  async function updateSet(setId: number, field: 'weight' | 'reps', value: string) {
+    if (!token) return
+    const n = Number(value)
+    if (!Number.isFinite(n) || n < 0) return
+    const updated = await api.patchSet(token, setId, { [field]: n })
+    setWorkout(updated.workout)
+  }
+
+  async function finish() {
+    if (!token || !workout) return
+    const result = await api.finishWorkout(token, workout.id)
+    setWorkout(null)
+    if (result.chestsAwarded.length) {
+      setRewardMsg(
+        `Rank up! ${result.chestsAwarded.length} chest${result.chestsAwarded.length > 1 ? 's' : ''} earned. Open them in Collection.`,
+      )
+    } else {
+      setRewardMsg('Workout saved.')
+    }
+  }
+
+  if (loading) {
+    return (
+      <Screen style={styles.center}>
+        <ActivityIndicator color={colors.purpleBright} size="large" />
+      </Screen>
+    )
+  }
+
+  if (!workout) {
+    return (
+      <Screen>
+        <Title>Workout</Title>
+        <Subtitle>Start empty or from a routine on Home.</Subtitle>
+        {rewardMsg ? <Card><Text style={{ color: colors.purpleBright }}>{rewardMsg}</Text></Card> : null}
+        <PrimaryButton
+          label="Start empty workout"
+          onPress={async () => {
+            setLoading(true)
+            try {
+              await ensureStarted()
+            } finally {
+              setLoading(false)
+            }
+          }}
+        />
+      </Screen>
+    )
+  }
+
+  const volume = workout.exercises.reduce(
+    (sum, ex) =>
+      sum +
+      ex.sets.reduce((s, set) => (set.completed ? s + set.weight * set.reps : s), 0),
+    0,
+  )
+
+  return (
+    <Screen>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <View style={styles.header}>
+          <View style={{ flex: 1 }}>
+            <Title>{workout.name}</Title>
+            <Subtitle>
+              {formatDuration(elapsed)} · {Math.round(volume)} volume
+            </Subtitle>
+          </View>
+          {restLeft > 0 ? (
+            <View style={styles.restChip}>
+              <Text style={styles.restText}>Rest {restLeft}s</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {workout.exercises.map((ex) => (
+          <Card key={ex.id}>
+            <Text style={styles.exName}>{ex.name}</Text>
+            <Text style={styles.exMeta}>{ex.muscleGroup}</Text>
+
+            <View style={styles.tableHead}>
+              <Text style={[styles.cell, styles.colSet]}>SET</Text>
+              <Text style={[styles.cell, styles.colNum]}>KG</Text>
+              <Text style={[styles.cell, styles.colNum]}>REPS</Text>
+              <Text style={[styles.cell, styles.colDone]}>DONE</Text>
+            </View>
+
+            {ex.sets.map((set, idx) => (
+              <View key={set.id} style={styles.tableRow}>
+                <Text style={[styles.cell, styles.colSet, { color: colors.text }]}>{idx + 1}</Text>
+                <TextInput
+                  style={[styles.cellInput, styles.colNum]}
+                  keyboardType="numeric"
+                  defaultValue={String(set.weight)}
+                  onEndEditing={(e) => updateSet(set.id, 'weight', e.nativeEvent.text)}
+                />
+                <TextInput
+                  style={[styles.cellInput, styles.colNum]}
+                  keyboardType="number-pad"
+                  defaultValue={String(set.reps)}
+                  onEndEditing={(e) => updateSet(set.id, 'reps', e.nativeEvent.text)}
+                />
+                <Pressable
+                  onPress={() => toggleSet(set.id, set.completed)}
+                  style={[styles.doneBtn, set.completed && styles.doneOn]}
+                >
+                  <Text style={{ color: set.completed ? colors.bg : colors.muted, fontWeight: '800' }}>
+                    {set.completed ? '✓' : '○'}
+                  </Text>
+                </Pressable>
+              </View>
+            ))}
+
+            <View style={styles.rowActions}>
+              <GhostButton
+                label="+ Set"
+                onPress={async () => {
+                  if (!token) return
+                  const updated = await api.addSet(token, ex.id)
+                  setWorkout(updated.workout)
+                }}
+              />
+              {ex.sets.length > 1 ? (
+                <GhostButton
+                  label="Remove set"
+                  danger
+                  onPress={async () => {
+                    if (!token) return
+                    const last = ex.sets[ex.sets.length - 1]
+                    const updated = await api.deleteSet(token, last.id)
+                    setWorkout(updated.workout)
+                  }}
+                />
+              ) : null}
+            </View>
+
+            <TextInput
+              style={styles.notes}
+              placeholder="Notes"
+              placeholderTextColor={colors.muted}
+              defaultValue={ex.notes}
+              onEndEditing={async (e) => {
+                if (!token) return
+                const updated = await api.setNotes(token, ex.id, e.nativeEvent.text)
+                setWorkout(updated.workout)
+              }}
+            />
+          </Card>
+        ))}
+
+        <PrimaryButton label="Add exercise" onPress={openPicker} />
+        <View style={{ height: 10 }} />
+        <PrimaryButton label="Finish workout" onPress={finish} />
+        <View style={{ height: 10 }} />
+        <GhostButton
+          label="Cancel workout"
+          danger
+          onPress={async () => {
+            const ok =
+              typeof window !== 'undefined' && window.confirm
+                ? window.confirm('Cancel workout? Progress for this session will be discarded.')
+                : true
+            if (!ok || !token || !workout) return
+            await api.cancelWorkout(token, workout.id)
+            setWorkout(null)
+          }}
+        />
+        <View style={{ height: 28 }} />
+      </ScrollView>
+
+      <Modal visible={pickerOpen} animationType="slide">
+        <Screen>
+          <Title>Add exercise</Title>
+          <TextInput
+            style={styles.search}
+            placeholder="Search exercises"
+            placeholderTextColor={colors.muted}
+            value={search}
+            onChangeText={async (t) => {
+              setSearch(t)
+              if (!token) return
+              const data = await api.exercises(token, t)
+              setExercises(data.exercises)
+            }}
+          />
+          <ScrollView>
+            {exercises.map((ex) => (
+              <Pressable key={ex.id} style={styles.pickRow} onPress={() => addExercise(ex)}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.exName}>{ex.name}</Text>
+                  <Text style={styles.exMeta}>
+                    {ex.muscleGroup} · {ex.equipment}
+                  </Text>
+                </View>
+                <RankBadge rank={ex.stats.rank} label={ex.stats.label} />
+              </Pressable>
+            ))}
+          </ScrollView>
+          <GhostButton label="Close" onPress={() => setPickerOpen(false)} />
+        </Screen>
+      </Modal>
+    </Screen>
+  )
+}
+
+const styles = StyleSheet.create({
+  center: { alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  restChip: {
+    backgroundColor: colors.purpleDeep,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  restText: { color: colors.text, fontWeight: '800' },
+  exName: { color: colors.text, fontWeight: '800', fontSize: 16 },
+  exMeta: { color: colors.muted, marginBottom: 10, marginTop: 2, fontSize: 12 },
+  tableHead: { flexDirection: 'row', marginBottom: 6 },
+  tableRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
+  cell: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  colSet: { width: 36 },
+  colNum: { flex: 1, marginHorizontal: 4 },
+  colDone: { width: 52, textAlign: 'center' },
+  cellInput: {
+    backgroundColor: colors.bgElevated,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    color: colors.text,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    textAlign: 'center',
+    fontWeight: '700',
+  },
+  doneBtn: {
+    width: 44,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneOn: { backgroundColor: colors.success, borderColor: colors.success },
+  rowActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  notes: {
+    marginTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 8,
+    color: colors.text,
+  },
+  search: {
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    color: colors.text,
+    padding: 12,
+    marginBottom: 10,
+  },
+  pickRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+})
