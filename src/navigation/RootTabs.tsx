@@ -6,7 +6,6 @@ import { DashboardScreen } from '../screens/DashboardScreen'
 import { ExercisesScreen } from '../screens/ExercisesScreen'
 import { HistoryScreen } from '../screens/HistoryScreen'
 import { ProgressScreen } from '../screens/ProgressScreen'
-import { RoutinesScreen } from '../screens/RoutinesScreen'
 import { colors } from '../theme'
 
 const Tab = createBottomTabNavigator()
@@ -44,11 +43,6 @@ export function RootTabs() {
         name="Workout"
         component={ActiveWorkoutScreen}
         options={{ tabBarLabel: ({ focused }) => <TabLabel label="Workout" focused={focused} />, tabBarIcon: () => null }}
-      />
-      <Tab.Screen
-        name="Routines"
-        component={RoutinesScreen}
-        options={{ tabBarLabel: ({ focused }) => <TabLabel label="Routines" focused={focused} />, tabBarIcon: () => null }}
       />
       <Tab.Screen
         name="Exercises"
