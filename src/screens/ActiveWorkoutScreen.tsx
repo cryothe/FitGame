@@ -24,6 +24,8 @@ import {
 } from '../components/ui'
 import { colors } from '../theme'
 
+type Draft = { weight: string; reps: string }
+
 export function ActiveWorkoutScreen() {
   const { token } = useAuth()
   const [workout, setWorkout] = useState<Workout | null>(null)
@@ -34,6 +36,7 @@ export function ActiveWorkoutScreen() {
   const [search, setSearch] = useState('')
   const [tick, setTick] = useState(0)
   const [rewardMsg, setRewardMsg] = useState<string | null>(null)
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({})
 
   const elapsed = useMemo(() => {
     if (!workout) return 0
@@ -98,19 +101,70 @@ export function ActiveWorkoutScreen() {
     setPickerOpen(false)
   }
 
-  async function toggleSet(setId: number, completed: boolean) {
+  function draftFor(set: { id: number; weight: number; reps: number }): Draft {
+    return drafts[set.id] ?? { weight: String(set.weight), reps: String(set.reps) }
+  }
+
+  function setDraft(setId: number, field: 'weight' | 'reps', value: string) {
+    setDrafts((prev) => {
+      const current = prev[setId] ?? { weight: '0', reps: '0' }
+      // Prefer existing workout values if draft missing
+      const base =
+        prev[setId] ??
+        (() => {
+          for (const ex of workout?.exercises ?? []) {
+            const s = ex.sets.find((x) => x.id === setId)
+            if (s) return { weight: String(s.weight), reps: String(s.reps) }
+          }
+          return current
+        })()
+      return { ...prev, [setId]: { ...base, [field]: value } }
+    })
+  }
+
+  async function commitSet(
+    setId: number,
+    patch: { weight?: number; reps?: number; completed?: boolean },
+  ) {
     if (!token) return
-    const updated = await api.patchSet(token, setId, { completed: !completed })
+    const updated = await api.patchSet(token, setId, patch)
     setWorkout(updated.workout)
+    setDrafts((prev) => {
+      const next = { ...prev }
+      delete next[setId]
+      return next
+    })
+  }
+
+  async function toggleSet(setId: number, completed: boolean) {
+    if (!token || !workout) return
+    let weight = 0
+    let reps = 0
+    for (const ex of workout.exercises) {
+      const s = ex.sets.find((x) => x.id === setId)
+      if (s) {
+        const d = draftFor(s)
+        weight = Number(d.weight)
+        reps = Number(d.reps)
+        break
+      }
+    }
+    if (!Number.isFinite(weight) || weight < 0) weight = 0
+    if (!Number.isFinite(reps) || reps < 0) reps = 0
+
+    // Save lbs/reps together with done so the total updates immediately
+    await commitSet(setId, {
+      weight,
+      reps,
+      completed: !completed,
+    })
     if (!completed) setRestLeft(90)
   }
 
-  async function updateSet(setId: number, field: 'weight' | 'reps', value: string) {
-    if (!token) return
+  async function blurSet(setId: number, field: 'weight' | 'reps', value: string) {
     const n = Number(value)
     if (!Number.isFinite(n) || n < 0) return
-    const updated = await api.patchSet(token, setId, { [field]: n })
-    setWorkout(updated.workout)
+    await commitSet(setId, { [field]: n })
   }
 
   async function finish() {
@@ -156,12 +210,20 @@ export function ActiveWorkoutScreen() {
     )
   }
 
-  const volume = workout.exercises.reduce(
-    (sum, ex) =>
+  const volume = workout.exercises.reduce((sum, ex) => {
+    return (
       sum +
-      ex.sets.reduce((s, set) => (set.completed ? s + set.weight * set.reps : s), 0),
-    0,
-  )
+      ex.sets.reduce((s, set) => {
+        if (!set.completed) return s
+        const d = draftFor(set)
+        const w = Number(d.weight)
+        const r = Number(d.reps)
+        const weight = Number.isFinite(w) ? w : set.weight
+        const reps = Number.isFinite(r) ? r : set.reps
+        return s + weight * reps
+      }, 0)
+    )
+  }, 0)
 
   return (
     <Screen>
@@ -192,31 +254,41 @@ export function ActiveWorkoutScreen() {
               <Text style={[styles.cell, styles.colDone]}>DONE</Text>
             </View>
 
-            {ex.sets.map((set, idx) => (
-              <View key={set.id} style={styles.tableRow}>
-                <Text style={[styles.cell, styles.colSet, { color: colors.text }]}>{idx + 1}</Text>
-                <TextInput
-                  style={[styles.cellInput, styles.colNum]}
-                  keyboardType="numeric"
-                  defaultValue={String(set.weight)}
-                  onEndEditing={(e) => updateSet(set.id, 'weight', e.nativeEvent.text)}
-                />
-                <TextInput
-                  style={[styles.cellInput, styles.colNum]}
-                  keyboardType="number-pad"
-                  defaultValue={String(set.reps)}
-                  onEndEditing={(e) => updateSet(set.id, 'reps', e.nativeEvent.text)}
-                />
-                <Pressable
-                  onPress={() => toggleSet(set.id, set.completed)}
-                  style={[styles.doneBtn, set.completed && styles.doneOn]}
-                >
-                  <Text style={{ color: set.completed ? colors.bg : colors.muted, fontWeight: '800' }}>
-                    {set.completed ? '✓' : '○'}
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
+            {ex.sets.map((set, idx) => {
+              const draft = draftFor(set)
+              return (
+                <View key={set.id} style={styles.tableRow}>
+                  <Text style={[styles.cell, styles.colSet, { color: colors.text }]}>{idx + 1}</Text>
+                  <TextInput
+                    style={[styles.cellInput, styles.colNum]}
+                    keyboardType="numeric"
+                    value={draft.weight}
+                    onChangeText={(t) => setDraft(set.id, 'weight', t)}
+                    onEndEditing={(e) => blurSet(set.id, 'weight', e.nativeEvent.text)}
+                  />
+                  <TextInput
+                    style={[styles.cellInput, styles.colNum]}
+                    keyboardType="number-pad"
+                    value={draft.reps}
+                    onChangeText={(t) => setDraft(set.id, 'reps', t)}
+                    onEndEditing={(e) => blurSet(set.id, 'reps', e.nativeEvent.text)}
+                  />
+                  <Pressable
+                    onPress={() => toggleSet(set.id, set.completed)}
+                    style={[styles.doneBtn, set.completed && styles.doneOn]}
+                  >
+                    <Text
+                      style={{
+                        color: set.completed ? colors.bg : colors.muted,
+                        fontWeight: '800',
+                      }}
+                    >
+                      {set.completed ? '✓' : '○'}
+                    </Text>
+                  </Pressable>
+                </View>
+              )
+            })}
 
             <View style={styles.rowActions}>
               <GhostButton
