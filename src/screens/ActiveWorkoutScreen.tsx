@@ -152,13 +152,42 @@ export function ActiveWorkoutScreen() {
     if (!Number.isFinite(weight) || weight < 0) weight = 0
     if (!Number.isFinite(reps) || reps < 0) reps = 0
 
-    // Save lbs/reps together with done so the total updates immediately
-    await commitSet(setId, {
-      weight,
-      reps,
-      completed: !completed,
+    const nextCompleted = !completed
+
+    // Optimistic UI update so lbs total moves immediately
+    setWorkout((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        exercises: prev.exercises.map((ex) => ({
+          ...ex,
+          sets: ex.sets.map((s) =>
+            s.id === setId
+              ? { ...s, weight, reps, completed: nextCompleted }
+              : s,
+          ),
+        })),
+      }
     })
-    if (!completed) setRestLeft(90)
+    setDrafts((prev) => {
+      const next = { ...prev }
+      delete next[setId]
+      return next
+    })
+
+    try {
+      const updated = await api.patchSet(token, setId, {
+        weight,
+        reps,
+        completed: nextCompleted,
+      })
+      setWorkout(updated.workout)
+    } catch {
+      // reload if save failed
+      const data = await api.activeWorkout(token)
+      setWorkout(data.workout)
+    }
+    if (nextCompleted) setRestLeft(90)
   }
 
   async function blurSet(setId: number, field: 'weight' | 'reps', value: string) {
@@ -167,11 +196,56 @@ export function ActiveWorkoutScreen() {
     await commitSet(setId, { [field]: n })
   }
 
+  function localVolume(w: Workout) {
+    return w.exercises.reduce((sum, ex) => {
+      return (
+        sum +
+        ex.sets.reduce((s, set) => {
+          if (!set.completed) return s
+          const d = drafts[set.id] ?? { weight: String(set.weight), reps: String(set.reps) }
+          const weight = Number(d.weight)
+          const reps = Number(d.reps)
+          return s + (Number.isFinite(weight) ? weight : set.weight) * (Number.isFinite(reps) ? reps : set.reps)
+        }, 0)
+      )
+    }, 0)
+  }
+
+  /** Push every on-screen lbs/reps value to the API before finish. */
+  async function flushAllSets(w: Workout) {
+    if (!token) return w
+    let latest = w
+    for (const ex of w.exercises) {
+      for (const set of ex.sets) {
+        const d = drafts[set.id] ?? { weight: String(set.weight), reps: String(set.reps) }
+        const weight = Number(d.weight)
+        const reps = Number(d.reps)
+        const nextWeight = Number.isFinite(weight) && weight >= 0 ? weight : set.weight
+        const nextReps = Number.isFinite(reps) && reps >= 0 ? reps : set.reps
+        if (nextWeight !== set.weight || nextReps !== set.reps) {
+          const updated = await api.patchSet(token, set.id, {
+            weight: nextWeight,
+            reps: nextReps,
+            completed: set.completed,
+          })
+          latest = updated.workout
+        }
+      }
+    }
+    setDrafts({})
+    setWorkout(latest)
+    return latest
+  }
+
   async function finish() {
     if (!token || !workout) return
-    const result = await api.finishWorkout(token, workout.id)
+    const synced = await flushAllSets(workout)
+    const previewLbs = Math.round(localVolume(synced))
+    const result = await api.finishWorkout(token, synced.id)
     setWorkout(null)
-    const pounds = Math.round(result.totalPounds ?? result.workout.totalVolume ?? 0).toLocaleString()
+    const pounds = Math.round(
+      result.totalPounds || result.workout.totalVolume || previewLbs || 0,
+    ).toLocaleString()
     if (result.chestsAwarded.length) {
       setRewardMsg(
         `You lifted ${pounds} lbs. Rank up! ${result.chestsAwarded.length} chest${result.chestsAwarded.length > 1 ? 's' : ''} earned — open them in Loot.`,
