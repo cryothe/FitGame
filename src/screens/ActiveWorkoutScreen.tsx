@@ -318,18 +318,22 @@ export function ActiveWorkoutScreen() {
               <Text style={styles.restText}>Rest {restLeft}s</Text>
             </View>
           ) : null}
+          <Pressable style={styles.finishBtn} onPress={finish}>
+            <Text style={styles.finishText}>Finish</Text>
+          </Pressable>
         </View>
 
         {workout.exercises.map((ex) => (
-          <Card key={ex.id}>
+          <View key={ex.id} style={styles.exBlock}>
             <Text style={styles.exName}>{ex.name}</Text>
             <Text style={styles.exMeta}>{ex.muscleGroup}</Text>
 
             <View style={styles.tableHead}>
               <Text style={[styles.cell, styles.colSet]}>SET</Text>
+              <Text style={[styles.cell, styles.colNum]}>PREVIOUS</Text>
               <Text style={[styles.cell, styles.colNum]}>LBS</Text>
               <Text style={[styles.cell, styles.colNum]}>REPS</Text>
-              <Text style={[styles.cell, styles.colDone]}>DONE</Text>
+              <Text style={[styles.cell, styles.colDone]} />
             </View>
 
             {ex.sets.map((set, idx) => {
@@ -337,6 +341,7 @@ export function ActiveWorkoutScreen() {
               return (
                 <View key={set.id} style={styles.tableRow}>
                   <Text style={[styles.cell, styles.colSet, { color: colors.text }]}>{idx + 1}</Text>
+                  <Text style={[styles.cell, styles.colNum, styles.prevCell]}>-</Text>
                   <TextInput
                     style={[styles.cellInput, styles.colNum]}
                     keyboardType="numeric"
@@ -357,11 +362,12 @@ export function ActiveWorkoutScreen() {
                   >
                     <Text
                       style={{
-                        color: set.completed ? colors.bg : colors.muted,
-                        fontWeight: '800',
+                        color: set.completed ? '#fff' : colors.muted2,
+                        fontWeight: '700',
+                        fontSize: 14,
                       }}
                     >
-                      {set.completed ? '✓' : '○'}
+                      {set.completed ? '✓' : ''}
                     </Text>
                   </Pressable>
                 </View>
@@ -369,32 +375,35 @@ export function ActiveWorkoutScreen() {
             })}
 
             <View style={styles.rowActions}>
-              <GhostButton
-                label="+ Set"
+              <Pressable
+                style={styles.linkBtn}
                 onPress={async () => {
                   if (!token) return
                   const updated = await api.addSet(token, ex.id)
                   setWorkout(updated.workout)
                 }}
-              />
+              >
+                <Text style={styles.linkBtnText}>+ Add Set</Text>
+              </Pressable>
               {ex.sets.length > 1 ? (
-                <GhostButton
-                  label="Remove set"
-                  danger
+                <Pressable
+                  style={styles.linkBtn}
                   onPress={async () => {
                     if (!token) return
                     const last = ex.sets[ex.sets.length - 1]
                     const updated = await api.deleteSet(token, last.id)
                     setWorkout(updated.workout)
                   }}
-                />
+                >
+                  <Text style={[styles.linkBtnText, { color: colors.danger }]}>Remove</Text>
+                </Pressable>
               ) : null}
             </View>
 
             <TextInput
               style={styles.notes}
-              placeholder="Notes"
-              placeholderTextColor={colors.muted}
+              placeholder="Add notes here..."
+              placeholderTextColor={colors.muted2}
               defaultValue={ex.notes}
               onEndEditing={async (e) => {
                 if (!token) return
@@ -402,16 +411,15 @@ export function ActiveWorkoutScreen() {
                 setWorkout(updated.workout)
               }}
             />
-          </Card>
+          </View>
         ))}
 
-        <PrimaryButton label="Add exercise" onPress={openPicker} />
-        <View style={{ height: 10 }} />
-        <PrimaryButton label="Finish workout" onPress={finish} />
-        <View style={{ height: 10 }} />
-        <GhostButton
-          label="Cancel workout"
-          danger
+        <Pressable style={styles.addExBtn} onPress={openPicker}>
+          <Text style={styles.addExText}>Add Exercise</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.cancelLink}
           onPress={async () => {
             const ok =
               typeof window !== 'undefined' && window.confirm
@@ -421,7 +429,9 @@ export function ActiveWorkoutScreen() {
             await api.cancelWorkout(token, workout.id)
             setWorkout(null)
           }}
-        />
+        >
+          <Text style={styles.cancelText}>Discard Workout</Text>
+        </Pressable>
         <View style={{ height: 28 }} />
       </ScrollView>
 
@@ -462,7 +472,14 @@ export function ActiveWorkoutScreen() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  finishBtn: {
+    backgroundColor: colors.accent,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  finishText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   restChip: {
     backgroundColor: colors.accentSoft,
     borderRadius: 8,
@@ -470,45 +487,60 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   restText: { color: colors.accent, fontWeight: '700', fontSize: 13 },
-  exName: { color: colors.text, fontWeight: '700', fontSize: 17 },
+  exBlock: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    paddingBottom: 16,
+    marginBottom: 16,
+  },
+  exName: { color: colors.text, fontWeight: '700', fontSize: 16 },
   exMeta: { color: colors.muted, marginBottom: 12, marginTop: 2, fontSize: 12 },
-  tableHead: { flexDirection: 'row', marginBottom: 8, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: colors.line },
+  tableHead: { flexDirection: 'row', marginBottom: 8, alignItems: 'center' },
   tableRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  cell: { color: colors.muted2, fontSize: 11, fontWeight: '600' },
-  colSet: { width: 34 },
-  colNum: { flex: 1, marginHorizontal: 4 },
-  colDone: { width: 48, textAlign: 'center' },
+  cell: { color: colors.muted2, fontSize: 11, fontWeight: '700', letterSpacing: 0.3 },
+  prevCell: { color: colors.muted2, fontSize: 13, textAlign: 'center' },
+  colSet: { width: 28 },
+  colNum: { flex: 1, marginHorizontal: 3 },
+  colDone: { width: 36 },
   cellInput: {
-    backgroundColor: colors.bg,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.card,
+    borderRadius: 6,
     color: colors.text,
     paddingVertical: 10,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     textAlign: 'center',
     fontWeight: '600',
-    fontSize: 16,
+    fontSize: 15,
   },
   doneBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 2,
+    width: 32,
+    height: 32,
+    borderRadius: 6,
+    borderWidth: 1.5,
     borderColor: colors.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   doneOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  rowActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  rowActions: { flexDirection: 'row', gap: 16, marginTop: 6 },
+  linkBtn: { paddingVertical: 6 },
+  linkBtnText: { color: colors.accent, fontWeight: '700', fontSize: 14 },
   notes: {
-    marginTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    paddingTop: 10,
-    color: colors.text,
-    fontSize: 14,
+    marginTop: 8,
+    color: colors.muted,
+    fontSize: 13,
+    paddingVertical: 4,
   },
+  addExBtn: {
+    backgroundColor: colors.accent,
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  addExText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  cancelLink: { alignItems: 'center', paddingVertical: 18 },
+  cancelText: { color: colors.danger, fontWeight: '600', fontSize: 14 },
   search: {
     backgroundColor: colors.card,
     borderRadius: 10,
