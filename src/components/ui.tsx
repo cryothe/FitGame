@@ -108,9 +108,10 @@ export function RarityBadge({ rarity }: { rarity: string }) {
 }
 
 export function ProgressBar({ percent }: { percent: number }) {
+  const width = Math.max(0, Math.min(100, percent))
   return (
     <View style={styles.barTrack}>
-      <View style={[styles.barFill, { width: `${Math.max(0, Math.min(100, percent))}%` }]} />
+      <View style={[styles.barFill, { width: width === 0 ? 0 : `${Math.max(width, 4)}%` }]} />
     </View>
   )
 }
@@ -227,15 +228,17 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   barTrack: {
-    height: 8,
+    height: 10,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
     overflow: 'hidden',
+    width: '100%',
   },
   barFill: {
     height: '100%',
     backgroundColor: colors.purpleBright,
     borderRadius: 999,
+    minHeight: 10,
   },
   chartRow: {
     flexDirection: 'row',

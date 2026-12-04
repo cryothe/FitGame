@@ -59,27 +59,37 @@ export function ExercisesScreen() {
         onSubmitEditing={load}
       />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-        {groups.map((g) => (
-          <Pressable
-            key={g}
-            onPress={() => setMuscle(g)}
-            style={[styles.chip, muscle === g && styles.chipOn]}
-          >
-            <Text style={[styles.chipText, muscle === g && styles.chipTextOn]}>{g}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <View style={styles.chipRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipContent}
+        >
+          {groups.map((g) => (
+            <Pressable
+              key={g}
+              onPress={() => setMuscle(g)}
+              style={[styles.chip, muscle === g && styles.chipOn]}
+            >
+              <Text style={[styles.chipText, muscle === g && styles.chipTextOn]}>{g}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
 
       {loading ? (
-        <ActivityIndicator color={colors.purpleBright} />
+        <ActivityIndicator color={colors.purpleBright} style={{ marginTop: 20 }} />
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.list}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        >
           {exercises.map((ex) => (
             <Pressable key={ex.id} onPress={() => setSelected(ex)}>
               <Card>
                 <View style={styles.row}>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={styles.name}>{ex.name}</Text>
                     <Text style={styles.meta}>
                       {ex.muscleGroup} · {ex.equipment}
@@ -87,7 +97,9 @@ export function ExercisesScreen() {
                   </View>
                   <RankBadge rank={ex.stats.rank} label={ex.stats.label} />
                 </View>
-                <ProgressBar percent={ex.stats.percent} />
+                <View style={styles.progressWrap}>
+                  <ProgressBar percent={ex.stats.percent} />
+                </View>
                 <Text style={styles.progressMeta}>
                   {ex.stats.lifetimeReps} reps
                   {ex.stats.next
@@ -97,7 +109,6 @@ export function ExercisesScreen() {
               </Card>
             </Pressable>
           ))}
-          <View style={{ height: 24 }} />
         </ScrollView>
       )}
 
@@ -131,25 +142,49 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     color: colors.text,
-    padding: 12,
-    marginBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
+    minHeight: 48,
+  },
+  chipRow: {
+    height: 44,
+    marginBottom: 12,
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  chipContent: {
+    alignItems: 'center',
+    paddingRight: 8,
   },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    flexGrow: 0,
+    flexShrink: 0,
+    paddingHorizontal: 14,
+    height: 36,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.line,
     marginRight: 8,
     backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipOn: { backgroundColor: colors.purple, borderColor: colors.purple },
-  chipText: { color: colors.muted, fontWeight: '700', fontSize: 12 },
+  chipText: {
+    color: colors.muted,
+    fontWeight: '700',
+    fontSize: 13,
+    includeFontPadding: false,
+  },
   chipTextOn: { color: colors.text },
-  row: { flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 8 },
+  list: { flex: 1 },
+  listContent: { paddingBottom: 28 },
+  row: { flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 10 },
   name: { color: colors.text, fontWeight: '800', fontSize: 16 },
   meta: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  progressMeta: { color: colors.muted, fontSize: 11, marginTop: 6 },
+  progressWrap: { marginTop: 2 },
+  progressMeta: { color: colors.muted, fontSize: 12, marginTop: 8 },
   modalWrap: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
