@@ -18,9 +18,9 @@ Hevy-inspired workout tracker with ranks and loot chests.
 - Workout history
 - Rank-up chests with RNG characterized loot
 
-### Ranks (per exercise, lifetime completed reps)
+### Ranks (per exercise, lifetime pounds lifted = weight × reps)
 
-Bronze 0 · Silver 250 · Gold 1,000 · Diamond 5,000 · Champion 15,000
+Bronze 0 · Silver 2,500 · Gold 10,000 · Diamond 50,000 · Champion 150,000 lbs
 
 ### Chest loot
 

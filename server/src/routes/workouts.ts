@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import type { AuthedRequest } from '../auth'
 import {
-  addLifetimeReps,
+  addLifetimePounds,
   createChest,
   db,
   getExercise,
@@ -394,11 +394,15 @@ workoutsRouter.post('/:id/finish', (req: AuthedRequest, res) => {
   }[]
 
   let totalVolume = 0
-  const repsByExercise = new Map<number, number>()
+  const poundsByExercise = new Map<number, number>()
   for (const s of sets) {
     if (!s.completed) continue
-    totalVolume += s.weight * s.reps
-    repsByExercise.set(s.exercise_id, (repsByExercise.get(s.exercise_id) ?? 0) + s.reps)
+    const setPounds = s.weight * s.reps
+    totalVolume += setPounds
+    poundsByExercise.set(
+      s.exercise_id,
+      (poundsByExercise.get(s.exercise_id) ?? 0) + setPounds,
+    )
   }
 
   const chestsAwarded: number[] = []
@@ -411,8 +415,8 @@ workoutsRouter.post('/:id/finish', (req: AuthedRequest, res) => {
        WHERE id = ?`,
     ).run(finishedAt, durationSec, totalVolume, workoutId)
 
-    for (const [exerciseId, reps] of repsByExercise) {
-      const result = addLifetimeReps(userId, exerciseId, reps)
+    for (const [exerciseId, pounds] of poundsByExercise) {
+      const result = addLifetimePounds(userId, exerciseId, pounds)
       if (result.rankedUp) {
         rankUps.push({
           exerciseId,
@@ -432,6 +436,7 @@ workoutsRouter.post('/:id/finish', (req: AuthedRequest, res) => {
 
   res.json({
     workout: loadWorkout(workoutId, userId),
+    totalPounds: Math.round(totalVolume),
     rankUps,
     chestsAwarded,
   })

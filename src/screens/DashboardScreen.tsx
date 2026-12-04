@@ -80,8 +80,10 @@ export function DashboardScreen() {
             <Text style={styles.statLabel}>Workouts</Text>
           </Card>
           <Card style={styles.statCard}>
-            <Text style={styles.statValue}>{Math.round(data?.stats.totalVolume ?? 0)}</Text>
-            <Text style={styles.statLabel}>Volume</Text>
+            <Text style={styles.statValue}>
+              {Math.round(data?.stats.totalVolume ?? 0).toLocaleString()}
+            </Text>
+            <Text style={styles.statLabel}>Lbs lifted</Text>
           </Card>
           <Card style={styles.statCard}>
             <Text style={styles.statValue}>{data?.stats.streak ?? 0}</Text>
@@ -140,7 +142,7 @@ export function DashboardScreen() {
               <View>
                 <Text style={styles.routineName}>{w.name}</Text>
                 <Text style={styles.meta}>
-                  {formatDuration(w.durationSec)} · {Math.round(w.totalVolume)} vol
+                  {formatDuration(w.durationSec)} · {Math.round(w.totalVolume).toLocaleString()} lbs
                 </Text>
               </View>
               <Text style={styles.meta}>{new Date(w.finishedAt).toLocaleDateString()}</Text>

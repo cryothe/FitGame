@@ -101,9 +101,9 @@ export function ExercisesScreen() {
                   <ProgressBar percent={ex.stats.percent} />
                 </View>
                 <Text style={styles.progressMeta}>
-                  {ex.stats.lifetimeReps} reps
+                  {(ex.stats.lifetimePounds ?? ex.stats.lifetimeReps).toLocaleString()} lbs
                   {ex.stats.next
-                    ? ` · ${ex.stats.remaining} to ${ex.stats.next.label}`
+                    ? ` · ${ex.stats.remaining.toLocaleString()} lbs to ${ex.stats.next.label}`
                     : ' · Max rank'}
                 </Text>
               </Card>

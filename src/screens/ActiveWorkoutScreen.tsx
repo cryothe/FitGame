@@ -117,12 +117,13 @@ export function ActiveWorkoutScreen() {
     if (!token || !workout) return
     const result = await api.finishWorkout(token, workout.id)
     setWorkout(null)
+    const pounds = Math.round(result.totalPounds ?? result.workout.totalVolume ?? 0).toLocaleString()
     if (result.chestsAwarded.length) {
       setRewardMsg(
-        `Rank up! ${result.chestsAwarded.length} chest${result.chestsAwarded.length > 1 ? 's' : ''} earned. Open them in Collection.`,
+        `You lifted ${pounds} lbs. Rank up! ${result.chestsAwarded.length} chest${result.chestsAwarded.length > 1 ? 's' : ''} earned — open them in Loot.`,
       )
     } else {
-      setRewardMsg('Workout saved.')
+      setRewardMsg(`Workout saved — you lifted ${pounds} lbs.`)
     }
   }
 
@@ -169,7 +170,7 @@ export function ActiveWorkoutScreen() {
           <View style={{ flex: 1 }}>
             <Title>{workout.name}</Title>
             <Subtitle>
-              {formatDuration(elapsed)} · {Math.round(volume)} volume
+              {formatDuration(elapsed)} · {Math.round(volume).toLocaleString()} lbs
             </Subtitle>
           </View>
           {restLeft > 0 ? (
@@ -186,7 +187,7 @@ export function ActiveWorkoutScreen() {
 
             <View style={styles.tableHead}>
               <Text style={[styles.cell, styles.colSet]}>SET</Text>
-              <Text style={[styles.cell, styles.colNum]}>KG</Text>
+              <Text style={[styles.cell, styles.colNum]}>LBS</Text>
               <Text style={[styles.cell, styles.colNum]}>REPS</Text>
               <Text style={[styles.cell, styles.colDone]}>DONE</Text>
             </View>

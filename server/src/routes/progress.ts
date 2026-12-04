@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import type { AuthedRequest } from '../auth'
-import { db, getExerciseStats, rankForReps } from '../db'
+import { db, getExerciseStats, rankForPounds } from '../db'
 
 export const progressRouter = Router()
 
@@ -84,8 +84,9 @@ progressRouter.get('/', (req: AuthedRequest, res) => {
     ranks: ranks.map((r) => ({
       exerciseId: r.exercise_id,
       name: r.name,
+      lifetimePounds: r.lifetime_reps,
       lifetimeReps: r.lifetime_reps,
-      ...rankForReps(r.lifetime_reps),
+      ...rankForPounds(r.lifetime_reps),
     })),
     personalRecords: prs.map((p: any) => ({
       exerciseId: p.exercise_id,

@@ -51,7 +51,7 @@ export function HistoryScreen() {
                     {w.finishedAt ? new Date(w.finishedAt).toLocaleString() : ''}
                   </Text>
                   <Text style={styles.meta}>
-                    {formatDuration(w.durationSec)} · {Math.round(w.totalVolume)} volume ·{' '}
+                    {formatDuration(w.durationSec)} · {Math.round(w.totalVolume).toLocaleString()} lbs ·{' '}
                     {w.exercises.length} exercises
                   </Text>
                 </Card>
@@ -67,7 +67,8 @@ export function HistoryScreen() {
           <Title>{selected?.name}</Title>
           <Subtitle>
             {selected?.finishedAt ? new Date(selected.finishedAt).toLocaleString() : ''} ·{' '}
-            {formatDuration(selected?.durationSec)} · {Math.round(selected?.totalVolume ?? 0)} vol
+            {formatDuration(selected?.durationSec)} ·{' '}
+            {Math.round(selected?.totalVolume ?? 0).toLocaleString()} lbs
           </Subtitle>
           <ScrollView>
             {selected?.exercises.map((ex) => (
@@ -75,7 +76,7 @@ export function HistoryScreen() {
                 <Text style={styles.name}>{ex.name}</Text>
                 {ex.sets.map((s, i) => (
                   <Text key={s.id} style={styles.meta}>
-                    Set {i + 1}: {s.weight} kg × {s.reps}
+                    Set {i + 1}: {s.weight} lbs × {s.reps}
                     {s.completed ? '' : ' (skipped)'}
                   </Text>
                 ))}

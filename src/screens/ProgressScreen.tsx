@@ -85,8 +85,8 @@ export function ProgressScreen() {
               </View>
               <ProgressBar percent={r.percent} />
               <Text style={styles.meta}>
-                {r.lifetimeReps} lifetime reps
-                {r.next ? ` · ${r.remaining} to ${r.next.label}` : ''}
+                {(r.lifetimePounds ?? r.lifetimeReps).toLocaleString()} lifetime lbs
+                {r.next ? ` · ${r.remaining.toLocaleString()} lbs to ${r.next.label}` : ''}
               </Text>
             </View>
           ))}

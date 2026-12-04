@@ -86,6 +86,7 @@ export type Exercise = {
   equipment: string
   instructions: string
   stats: {
+    lifetimePounds: number
     lifetimeReps: number
     rank: string
     label: string
@@ -224,6 +225,7 @@ export const api = {
   finishWorkout: (token: string, id: number) =>
     request<{
       workout: Workout
+      totalPounds: number
       rankUps: { exerciseId: number; from: string; to: string }[]
       chestsAwarded: number[]
     }>(`/api/workouts/${id}/finish`, { method: 'POST', token }),

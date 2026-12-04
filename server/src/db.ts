@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SEED_EXERCISES } from './data/exercises'
-import { ITEM_CATALOG, rankForReps, type Rank } from './data/items'
+import { ITEM_CATALOG, rankForPounds, type Rank } from './data/items'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataDir = path.join(__dirname, '..', 'data')
@@ -281,24 +281,25 @@ export function getExerciseStats(userId: number, exerciseId: number) {
     .get(userId, exerciseId) as
     | { lifetime_reps: number; current_rank: string }
     | undefined
-  const reps = row?.lifetime_reps ?? 0
-  return { lifetimeReps: reps, ...rankForReps(reps) }
+  // lifetime_reps column stores lifetime pounds lifted (weight × reps)
+  const pounds = row?.lifetime_reps ?? 0
+  return { lifetimePounds: pounds, lifetimeReps: pounds, ...rankForPounds(pounds) }
 }
 
-export function addLifetimeReps(userId: number, exerciseId: number, reps: number): {
+export function addLifetimePounds(userId: number, exerciseId: number, pounds: number): {
   previousRank: Rank
   newRank: Rank
   rankedUp: boolean
-  lifetimeReps: number
+  lifetimePounds: number
 } {
   const existing = db
     .prepare('SELECT lifetime_reps, current_rank FROM exercise_stats WHERE user_id = ? AND exercise_id = ?')
     .get(userId, exerciseId) as { lifetime_reps: number; current_rank: Rank } | undefined
 
-  const previousReps = existing?.lifetime_reps ?? 0
-  const previousRank = (existing?.current_rank ?? rankForReps(previousReps).rank) as Rank
-  const lifetimeReps = previousReps + Math.max(0, Math.floor(reps))
-  const newRank = rankForReps(lifetimeReps).rank as Rank
+  const previousPounds = existing?.lifetime_reps ?? 0
+  const previousRank = (existing?.current_rank ?? rankForPounds(previousPounds).rank) as Rank
+  const lifetimePounds = previousPounds + Math.max(0, Math.round(pounds))
+  const newRank = rankForPounds(lifetimePounds).rank as Rank
 
   db.prepare(
     `INSERT INTO exercise_stats (user_id, exercise_id, lifetime_reps, current_rank)
@@ -306,15 +307,18 @@ export function addLifetimeReps(userId: number, exerciseId: number, reps: number
      ON CONFLICT(user_id, exercise_id) DO UPDATE SET
        lifetime_reps = excluded.lifetime_reps,
        current_rank = excluded.current_rank`,
-  ).run(userId, exerciseId, lifetimeReps, newRank)
+  ).run(userId, exerciseId, lifetimePounds, newRank)
 
   return {
     previousRank,
     newRank,
     rankedUp: previousRank !== newRank,
-    lifetimeReps,
+    lifetimePounds,
   }
 }
+
+/** @deprecated use addLifetimePounds */
+export const addLifetimeReps = addLifetimePounds
 
 export function createChest(userId: number, reason: string, exerciseId?: number) {
   const r = db
@@ -374,4 +378,4 @@ export function getInventory(userId: number) {
   }))
 }
 
-export { ITEM_CATALOG, rankForReps }
+export { ITEM_CATALOG, rankForPounds, rankForPounds as rankForReps }
