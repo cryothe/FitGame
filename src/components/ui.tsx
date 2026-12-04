@@ -116,6 +116,50 @@ export function ProgressBar({ percent }: { percent: number }) {
   )
 }
 
+type RankStats = {
+  rank: string
+  label: string
+  percent: number
+  remaining: number
+  lifetimePounds?: number
+  lifetimeReps?: number
+  next: { rank: string; label: string; min: number } | null
+}
+
+/** Visual bar showing progress from current rank toward the next. */
+export function RankProgress({ stats }: { stats: RankStats }) {
+  const pounds = stats.lifetimePounds ?? stats.lifetimeReps ?? 0
+  const nextLabel = stats.next?.label ?? 'Max'
+  const goal = stats.next?.min ?? pounds
+  const shownPercent = stats.next ? stats.percent : 100
+
+  return (
+    <View style={styles.rankProgress}>
+      <View style={styles.rankProgressLabels}>
+        <Text style={styles.rankProgressLabel}>{stats.label}</Text>
+        <Text style={styles.rankProgressPct}>{shownPercent}%</Text>
+        <Text style={styles.rankProgressLabel}>{nextLabel}</Text>
+      </View>
+      <View style={styles.barTrackTall}>
+        <View
+          style={[
+            styles.barFill,
+            {
+              width: shownPercent === 0 ? 0 : `${Math.max(shownPercent, 3)}%`,
+            },
+          ]}
+        />
+      </View>
+      <Text style={styles.rankProgressMeta}>
+        {pounds.toLocaleString()} lbs
+        {stats.next
+          ? ` / ${goal.toLocaleString()} lbs · ${stats.remaining.toLocaleString()} lbs to ${stats.next.label}`
+          : ' · Champion maxed'}
+      </Text>
+    </View>
+  )
+}
+
 export function BarChart({
   data,
   valueKey = 'workouts',
@@ -234,11 +278,44 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     width: '100%',
   },
+  barTrackTall: {
+    height: 14,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    overflow: 'hidden',
+    width: '100%',
+  },
   barFill: {
     height: '100%',
     backgroundColor: colors.purpleBright,
     borderRadius: 999,
     minHeight: 10,
+  },
+  rankProgress: {
+    marginTop: 4,
+  },
+  rankProgressLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  rankProgressLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  rankProgressPct: {
+    color: colors.purpleBright,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  rankProgressMeta: {
+    color: colors.muted,
+    fontSize: 12,
+    marginTop: 8,
   },
   chartRow: {
     flexDirection: 'row',

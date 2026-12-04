@@ -7,8 +7,8 @@ import {
   BarChart,
   Card,
   PrimaryButton,
-  ProgressBar,
   RankBadge,
+  RankProgress,
   Screen,
   Subtitle,
   Title,
@@ -67,7 +67,7 @@ export function ProgressScreen() {
           {(data?.personalRecords ?? []).slice(0, 8).map((p: any) => (
             <View key={p.exerciseId} style={styles.row}>
               <Text style={styles.name}>{p.name}</Text>
-              <Text style={styles.meta}>{Math.round(p.maxWeight)} kg</Text>
+              <Text style={styles.meta}>{Math.round(p.maxWeight)} lbs</Text>
             </View>
           ))}
           {(data?.personalRecords ?? []).length === 0 ? (
@@ -78,20 +78,18 @@ export function ProgressScreen() {
         <Card>
           <Text style={styles.section}>Exercise ranks</Text>
           {(data?.ranks ?? []).map((r: any) => (
-            <View key={r.exerciseId} style={{ marginBottom: 12 }}>
+            <View key={r.exerciseId} style={{ marginBottom: 16 }}>
               <View style={styles.row}>
                 <Text style={styles.name}>{r.name}</Text>
                 <RankBadge rank={r.rank} label={r.label} />
               </View>
-              <ProgressBar percent={r.percent} />
-              <Text style={styles.meta}>
-                {(r.lifetimePounds ?? r.lifetimeReps).toLocaleString()} lifetime lbs
-                {r.next ? ` · ${r.remaining.toLocaleString()} lbs to ${r.next.label}` : ''}
-              </Text>
+              <RankProgress stats={r} />
             </View>
           ))}
           {(data?.ranks ?? []).length === 0 ? (
-            <Text style={styles.meta}>Ranks fill in as you log completed sets.</Text>
+            <Text style={styles.meta}>
+              Ranks fill in as you lift pounds on completed sets.
+            </Text>
           ) : null}
         </Card>
 

@@ -12,7 +12,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native'
 import { api, type Exercise } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import { Card, ProgressBar, RankBadge, Screen, Subtitle, Title } from '../components/ui'
+import { Card, RankBadge, RankProgress, Screen, Subtitle, Title } from '../components/ui'
 import { colors } from '../theme'
 
 export function ExercisesScreen() {
@@ -97,15 +97,7 @@ export function ExercisesScreen() {
                   </View>
                   <RankBadge rank={ex.stats.rank} label={ex.stats.label} />
                 </View>
-                <View style={styles.progressWrap}>
-                  <ProgressBar percent={ex.stats.percent} />
-                </View>
-                <Text style={styles.progressMeta}>
-                  {(ex.stats.lifetimePounds ?? ex.stats.lifetimeReps).toLocaleString()} lbs
-                  {ex.stats.next
-                    ? ` · ${ex.stats.remaining.toLocaleString()} lbs to ${ex.stats.next.label}`
-                    : ' · Max rank'}
-                </Text>
+                <RankProgress stats={ex.stats} />
               </Card>
             </Pressable>
           ))}
@@ -121,8 +113,11 @@ export function ExercisesScreen() {
                 <Text style={styles.meta}>
                   {selected.muscleGroup} · {selected.equipment}
                 </Text>
-                <RankBadge rank={selected.stats.rank} label={selected.stats.label} />
-                <Text style={[styles.meta, { marginTop: 12 }]}>{selected.instructions}</Text>
+                <View style={{ marginTop: 10, marginBottom: 4 }}>
+                  <RankBadge rank={selected.stats.rank} label={selected.stats.label} />
+                </View>
+                <RankProgress stats={selected.stats} />
+                <Text style={[styles.meta, { marginTop: 14 }]}>{selected.instructions}</Text>
                 <Pressable style={styles.close} onPress={() => setSelected(null)}>
                   <Text style={{ color: colors.text, fontWeight: '800' }}>Close</Text>
                 </Pressable>
@@ -183,8 +178,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 10 },
   name: { color: colors.text, fontWeight: '800', fontSize: 16 },
   meta: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  progressWrap: { marginTop: 2 },
-  progressMeta: { color: colors.muted, fontSize: 12, marginTop: 8 },
   modalWrap: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
