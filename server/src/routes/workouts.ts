@@ -265,10 +265,21 @@ workoutsRouter.patch('/sets/:setId', (req: AuthedRequest, res) => {
     return
   }
 
-  const weight = req.body?.weight != null ? Number(req.body.weight) : row.weight
+  let weight = req.body?.weight != null ? Number(req.body.weight) : row.weight
   const reps = req.body?.reps != null ? Number(req.body.reps) : row.reps
   const completed =
     req.body?.completed != null ? (req.body.completed ? 1 : 0) : row.completed
+
+  // Guard against a common client race: blur saves real lbs, then Done
+  // immediately PATCHes completed with a stale weight of 0.
+  if (
+    req.body?.weight != null &&
+    Number(req.body.weight) === 0 &&
+    row.weight > 0 &&
+    req.body?.completed === true
+  ) {
+    weight = row.weight
+  }
 
   db.prepare(
     'UPDATE workout_sets SET weight = ?, reps = ?, completed = ? WHERE id = ?',

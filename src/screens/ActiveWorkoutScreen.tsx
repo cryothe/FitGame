@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Modal,
@@ -37,6 +37,10 @@ export function ActiveWorkoutScreen() {
   const [tick, setTick] = useState(0)
   const [rewardMsg, setRewardMsg] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<Record<number, Draft>>({})
+  const draftsRef = useRef(drafts)
+  draftsRef.current = drafts
+  /** Serialize PATCHes per set so blur + Done can't race and overwrite lbs with 0. */
+  const patchChainRef = useRef<Record<number, Promise<unknown>>>({})
 
   const elapsed = useMemo(() => {
     if (!workout) return 0
@@ -102,13 +106,20 @@ export function ActiveWorkoutScreen() {
   }
 
   function draftFor(set: { id: number; weight: number; reps: number }): Draft {
-    return drafts[set.id] ?? { weight: String(set.weight), reps: String(set.reps) }
+    return draftsRef.current[set.id] ?? { weight: String(set.weight), reps: String(set.reps) }
+  }
+
+  function valuesForSet(set: { id: number; weight: number; reps: number }) {
+    const d = draftFor(set)
+    let weight = Number(d.weight)
+    let reps = Number(d.reps)
+    if (!Number.isFinite(weight) || weight < 0) weight = set.weight
+    if (!Number.isFinite(reps) || reps < 0) reps = set.reps
+    return { weight, reps }
   }
 
   function setDraft(setId: number, field: 'weight' | 'reps', value: string) {
     setDrafts((prev) => {
-      const current = prev[setId] ?? { weight: '0', reps: '0' }
-      // Prefer existing workout values if draft missing
       const base =
         prev[setId] ??
         (() => {
@@ -116,24 +127,29 @@ export function ActiveWorkoutScreen() {
             const s = ex.sets.find((x) => x.id === setId)
             if (s) return { weight: String(s.weight), reps: String(s.reps) }
           }
-          return current
+          return { weight: '0', reps: '0' }
         })()
-      return { ...prev, [setId]: { ...base, [field]: value } }
+      const next = { ...prev, [setId]: { ...base, [field]: value } }
+      draftsRef.current = next
+      return next
     })
   }
 
-  async function commitSet(
+  function enqueuePatch(
     setId: number,
     patch: { weight?: number; reps?: number; completed?: boolean },
   ) {
-    if (!token) return
-    const updated = await api.patchSet(token, setId, patch)
-    setWorkout(updated.workout)
-    setDrafts((prev) => {
-      const next = { ...prev }
-      delete next[setId]
-      return next
-    })
+    if (!token) return Promise.resolve()
+    const prev = patchChainRef.current[setId] ?? Promise.resolve()
+    const next = prev
+      .catch(() => undefined)
+      .then(async () => {
+        const updated = await api.patchSet(token, setId, patch)
+        setWorkout(updated.workout)
+        return updated
+      })
+    patchChainRef.current[setId] = next
+    return next
   }
 
   async function toggleSet(setId: number, completed: boolean) {
@@ -143,18 +159,22 @@ export function ActiveWorkoutScreen() {
     for (const ex of workout.exercises) {
       const s = ex.sets.find((x) => x.id === setId)
       if (s) {
-        const d = draftFor(s)
-        weight = Number(d.weight)
-        reps = Number(d.reps)
+        ;({ weight, reps } = valuesForSet(s))
         break
       }
     }
-    if (!Number.isFinite(weight) || weight < 0) weight = 0
-    if (!Number.isFinite(reps) || reps < 0) reps = 0
 
     const nextCompleted = !completed
+    // Keep drafts in sync with what we save — never drop typed lbs before the server ack.
+    setDrafts((prev) => {
+      const next = {
+        ...prev,
+        [setId]: { weight: String(weight), reps: String(reps) },
+      }
+      draftsRef.current = next
+      return next
+    })
 
-    // Optimistic UI update so lbs total moves immediately
     setWorkout((prev) => {
       if (!prev) return prev
       return {
@@ -162,28 +182,15 @@ export function ActiveWorkoutScreen() {
         exercises: prev.exercises.map((ex) => ({
           ...ex,
           sets: ex.sets.map((s) =>
-            s.id === setId
-              ? { ...s, weight, reps, completed: nextCompleted }
-              : s,
+            s.id === setId ? { ...s, weight, reps, completed: nextCompleted } : s,
           ),
         })),
       }
     })
-    setDrafts((prev) => {
-      const next = { ...prev }
-      delete next[setId]
-      return next
-    })
 
     try {
-      const updated = await api.patchSet(token, setId, {
-        weight,
-        reps,
-        completed: nextCompleted,
-      })
-      setWorkout(updated.workout)
+      await enqueuePatch(setId, { weight, reps, completed: nextCompleted })
     } catch {
-      // reload if save failed
       const data = await api.activeWorkout(token)
       setWorkout(data.workout)
     }
@@ -191,9 +198,14 @@ export function ActiveWorkoutScreen() {
   }
 
   async function blurSet(setId: number, field: 'weight' | 'reps', value: string) {
-    const n = Number(value)
+    // Prefer the live draft (onChangeText) over blur event text — RN web can
+    // fire blur with a stale/empty value right as Done is pressed.
+    const draftVal = draftsRef.current[setId]?.[field] ?? value
+    const n = Number(draftVal)
     if (!Number.isFinite(n) || n < 0) return
-    await commitSet(setId, { [field]: n })
+    setDraft(setId, field, String(n))
+    // Do not clear drafts here — clearing caused Done to PATCH weight: 0.
+    await enqueuePatch(setId, { [field]: n })
   }
 
   function localVolume(w: Workout) {
@@ -202,10 +214,8 @@ export function ActiveWorkoutScreen() {
         sum +
         ex.sets.reduce((s, set) => {
           if (!set.completed) return s
-          const d = drafts[set.id] ?? { weight: String(set.weight), reps: String(set.reps) }
-          const weight = Number(d.weight)
-          const reps = Number(d.reps)
-          return s + (Number.isFinite(weight) ? weight : set.weight) * (Number.isFinite(reps) ? reps : set.reps)
+          const { weight, reps } = valuesForSet(set)
+          return s + weight * reps
         }, 0)
       )
     }, 0)
@@ -217,22 +227,27 @@ export function ActiveWorkoutScreen() {
     let latest = w
     for (const ex of w.exercises) {
       for (const set of ex.sets) {
-        const d = drafts[set.id] ?? { weight: String(set.weight), reps: String(set.reps) }
-        const weight = Number(d.weight)
-        const reps = Number(d.reps)
-        const nextWeight = Number.isFinite(weight) && weight >= 0 ? weight : set.weight
-        const nextReps = Number.isFinite(reps) && reps >= 0 ? reps : set.reps
-        if (nextWeight !== set.weight || nextReps !== set.reps) {
+        // Wait for any in-flight blur/Done patches first
+        await (patchChainRef.current[set.id] ?? Promise.resolve()).catch(() => undefined)
+        const current =
+          latest.exercises.flatMap((e) => e.sets).find((s) => s.id === set.id) ?? set
+        const { weight: nextWeight, reps: nextReps } = valuesForSet(current)
+        if (
+          nextWeight !== current.weight ||
+          nextReps !== current.reps ||
+          current.completed !== set.completed
+        ) {
           const updated = await api.patchSet(token, set.id, {
             weight: nextWeight,
             reps: nextReps,
-            completed: set.completed,
+            completed: current.completed,
           })
           latest = updated.workout
         }
       }
     }
     setDrafts({})
+    draftsRef.current = {}
     setWorkout(latest)
     return latest
   }
