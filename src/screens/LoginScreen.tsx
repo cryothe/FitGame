@@ -1,0 +1,84 @@
+import { useState } from 'react'
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+} from 'react-native'
+import { useAuth } from '../auth/AuthContext'
+import { Field, PrimaryButton } from '../components/ui'
+import { colors } from '../theme'
+
+type Props = { onGoCreate: () => void }
+
+export function LoginScreen({ onGoCreate }: Props) {
+  const { login } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  async function onSubmit() {
+    setError(null)
+    setSubmitting(true)
+    try {
+      await login(email.trim(), password)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Login failed.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.wrap}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <Text style={styles.brand}>FitGame</Text>
+      <Text style={styles.sub}>Log workouts. Track strength. Rank up.</Text>
+
+      <Field value={email} onChangeText={setEmail} placeholder="Email" keyboardType="email-address" />
+      <Field
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Password"
+        secureTextEntry
+      />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {submitting ? (
+        <ActivityIndicator color={colors.accent} />
+      ) : (
+        <PrimaryButton label="Log in" onPress={onSubmit} />
+      )}
+
+      <Pressable onPress={onGoCreate} style={styles.switchWrap}>
+        <Text style={styles.switchText}>
+          New here? <Text style={styles.link}>Create an account</Text>
+        </Text>
+      </Pressable>
+    </KeyboardAvoidingView>
+  )
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    backgroundColor: colors.bg,
+  },
+  brand: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: colors.text,
+    letterSpacing: -0.5,
+  },
+  sub: { color: colors.muted, marginTop: 8, marginBottom: 28, fontSize: 15 },
+  error: { color: colors.danger, marginBottom: 10 },
+  switchWrap: { marginTop: 24, alignItems: 'center' },
+  switchText: { color: colors.muted },
+  link: { color: colors.accent, fontWeight: '600' },
+})
